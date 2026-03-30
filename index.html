@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>React Assignment</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+  <style>
+    body { background:#111; color:#eee; font-family:Arial; padding:20px; }
+    button { margin:5px; padding:8px; background:#222; color:#fff; border:1px solid #555; }
+    input, select { margin:5px; padding:6px; background:#222; color:#fff; border:1px solid #555; }
+    .low { color:red; }
+    .chat { border:1px solid #444; height:200px; overflow:auto; padding:10px; }
+    .msg { margin:5px 0; }
+    .me { text-align:right; }
+    .box { border:1px solid #444; padding:10px; margin-top:10px; }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState, useRef, useEffect } = React;
+
+function Home({setPage}) {
+  return (
+    <div>
+      <h2>Assignments</h2>
+      <button onClick={()=>setPage(1)}>Inventory</button>
+      <button onClick={()=>setPage(2)}>Student</button>
+      <button onClick={()=>setPage(3)}>Chat</button>
+      <button onClick={()=>setPage(4)}>Form</button>
+      <button onClick={()=>setPage(5)}>Scheduler</button>
+    </div>
+  );
+}
+
+function Inventory() {
+  const [list,setList] = useState([]);
+  const [form,setForm] = useState({id:"",name:"",category:"",price:"",stock:""});
+
+  const add = () => {
+    if(list.find(p=>p.id===form.id)) return alert("duplicate id");
+    if(!form.id || !form.name) return;
+    setList([...list,form]);
+  };
+
+  const del = (id) => setList(list.filter(p=>p.id!==id));
+
+  return (
+    <div>
+      <h3>Inventory</h3>
+      <input placeholder="id" onChange={e=>setForm({...form,id:e.target.value})}/>
+      <input placeholder="name" onChange={e=>setForm({...form,name:e.target.value})}/>
+      <input placeholder="category" onChange={e=>setForm({...form,category:e.target.value})}/>
+      <input placeholder="price" onChange={e=>setForm({...form,price:e.target.value})}/>
+      <input placeholder="stock" onChange={e=>setForm({...form,stock:e.target.value})}/>
+      <button onClick={add}>Add</button>
+
+      {list.map(p=>(
+        <div key={p.id} className="box">
+          {p.name} - {p.stock}
+          {p.stock<5 && <span className="low"> low</span>}
+          <button onClick={()=>del(p.id)}>delete</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Student() {
+  const [students,setStudents] = useState([]);
+  const [name,setName] = useState("");
+  const [marks,setMarks] = useState(["","","","",""]);
+  const [filter,setFilter] = useState("");
+
+  const add = () => {
+    let m = marks.map(Number);
+    if(!name) return;
+    setStudents([...students,{name,m}]);
+  };
+
+  const calc = (m) => {
+    let total = m.reduce((a,b)=>a+b,0);
+    let avg = total/5;
+    return {total,avg,grade: avg>75?"A":avg>50?"B":"C"};
+  };
+
+  return (
+    <div>
+      <h3>Students</h3>
+      <input placeholder="name" onChange={e=>setName(e.target.value)}/>
+      {marks.map((_,i)=>(
+        <input key={i} placeholder="mark" onChange={e=>{
+          let arr=[...marks]; arr[i]=e.target.value; setMarks(arr);
+        }}/>
+      ))}
+      <button onClick={add}>Add</button>
+
+      <input placeholder="filter avg" onChange={e=>setFilter(e.target.value)}/>
+
+      {students
+        .filter(s => !filter || calc(s.m).avg >= filter)
+        .map((s,i)=>{
+          let r = calc(s.m);
+          return (
+            <div key={i} className="box">
+              {s.name} | {r.total} | {r.avg.toFixed(1)} | {r.grade} | {r.avg>=40?"pass":"fail"}
+            </div>
+          );
+      })}
+    </div>
+  );
+}
+
+function Chat() {
+  const [msgs,setMsgs] = useState([]);
+  const [text,setText] = useState("");
+  const ref = useRef();
+
+  const send = () => {
+    setMsgs([...msgs,{text,time:new Date().toLocaleTimeString(),me:true}]);
+  };
+
+  useEffect(()=>{
+    ref.current.scrollTop = ref.current.scrollHeight;
+  },[msgs]);
+
+  return (
+    <div>
+      <h3>Chat</h3>
+      <div className="chat" ref={ref}>
+        {msgs.map((m,i)=>(
+          <div key={i} className={"msg "+(m.me?"me":"")}>
+            {m.text} ({m.time})
+          </div>
+        ))}
+      </div>
+      <input onChange={e=>setText(e.target.value)}/>
+      <button onClick={send}>Send</button>
+    </div>
+  );
+}
+
+function FormWizard() {
+  const [step,setStep] = useState(1);
+  const [data,setData] = useState({name:"",city:""});
+
+  return (
+    <div>
+      <h3>Form</h3>
+
+      {step===1 && (
+        <div>
+          <input placeholder="name" onChange={e=>setData({...data,name:e.target.value})}/>
+          <button onClick={()=>setStep(2)}>Next</button>
+        </div>
+      )}
+
+      {step===2 && (
+        <div>
+          <input placeholder="city" onChange={e=>setData({...data,city:e.target.value})}/>
+          <button onClick={()=>setStep(1)}>Back</button>
+          <button onClick={()=>setStep(3)}>Next</button>
+        </div>
+      )}
+
+      {step===3 && (
+        <div>
+          <p>{data.name} - {data.city}</p>
+          <button onClick={()=>setStep(2)}>Back</button>
+          <button>Submit</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Scheduler() {
+  const [tasks,setTasks] = useState([]);
+  const [text,setText] = useState("");
+  const [priority,setPriority] = useState("High");
+
+  const add = () => {
+    setTasks([...tasks,{text,priority,done:false}]);
+  };
+
+  const toggle = (i) => {
+    let arr=[...tasks];
+    arr[i].done=!arr[i].done;
+    setTasks(arr);
+  };
+
+  return (
+    <div>
+      <h3>Tasks</h3>
+      <input onChange={e=>setText(e.target.value)}/>
+      <select onChange={e=>setPriority(e.target.value)}>
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+      </select>
+      <button onClick={add}>Add</button>
+
+      {["High","Medium","Low"].map(p=>(
+        <div key={p}>
+          <h4>{p}</h4>
+          {tasks.filter(t=>t.priority===p).map((t,i)=>(
+            <div key={i} onClick={()=>toggle(i)}>
+              {t.done?"done ":""} {t.text}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function App() {
+  const [page,setPage] = useState(0);
+
+  return (
+    <div>
+      {page===0 && <Home setPage={setPage}/>}
+      {page===1 && <Inventory/>}
+      {page===2 && <Student/>}
+      {page===3 && <Chat/>}
+      {page===4 && <FormWizard/>}
+      {page===5 && <Scheduler/>}
+      {page!==0 && <button onClick={()=>setPage(0)}>Home</button>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+
+</script>
+</body>
+</html>
